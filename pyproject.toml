@@ -29,7 +29,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-src = ["app", "tests", "migrations"]
+src = ["app", "tests"]
 
 [tool.ruff.lint]
 extend-select = ["I", "S"]
