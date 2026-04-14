@@ -1,11 +1,14 @@
 from datetime import datetime
 
-from app.database import db
+from app.database import Database
 from app.models.activation_code import ActivationCode
 from app.models.user import User
 
 
 class UserRepository:
+    def __init__(self, db: Database):
+        self.db = db
+
     async def create(
         self,
         email: str,
@@ -13,7 +16,7 @@ class UserRepository:
         activation_code: str,
         activation_code_expires_at: datetime,
     ) -> tuple[User, ActivationCode]:
-        pool = db.get_pool()
+        pool = self.db.get_pool()
         async with pool.acquire() as connection:
             async with connection.transaction():
                 # Insert user

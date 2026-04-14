@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from app.database import db
 from app.repositories.user_repository import UserRepository
 from asyncpg import StringDataRightTruncationError, UniqueViolationError
 
@@ -12,7 +13,7 @@ class TestCreateUserRepository:
         activation_code = "1234"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository()
+        repository = UserRepository(db)
         created_user, created_activation_code = await repository.create(
             email=email,
             password_hash=password_hash,
@@ -36,7 +37,7 @@ class TestCreateUserRepository:
         activation_code = "1234"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository()
+        repository = UserRepository(db)
         _, _ = await repository.create(
             email=email,
             password_hash=password_hash,
@@ -62,7 +63,7 @@ class TestCreateUserRepository:
         activation_code = "12345678"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository()
+        repository = UserRepository(db)
 
         with pytest.raises(StringDataRightTruncationError) as exc_info:
             _, _ = await repository.create(
