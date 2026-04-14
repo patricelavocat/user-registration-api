@@ -31,3 +31,10 @@ API_LOGGER_CONF = {
 
 def configure_logging() -> None:
     logging.config.dictConfig(API_LOGGER_CONF)
+
+
+# Configure logging on module import
+configure_logging()
+
+# Get logger instance
+logger = logging.getLogger("app")
