@@ -30,7 +30,10 @@ tests:
   services:
     - postgres:latest
   variables:
-    POSTGRES_HOST: postgres
+    DB_HOST: postgres
+    DB_NAME: user_registration
+    DB_USER: postgres
+    DB_PASSWORD: postgres
     POSTGRES_DB: user_registration
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
