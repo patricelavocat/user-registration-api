@@ -1,9 +1,15 @@
 import asyncio
+import sys
 from pathlib import Path
 
 import asyncpg
-from app.settings.config import settings
-from app.settings.logger_config import logger
+
+# Add project root to Python path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
+
+from app.settings.config import settings  # noqa
+from app.settings.logger_config import logger  # noqa
 
 
 async def _create_migrations_table(conn: asyncpg.Connection) -> None:
