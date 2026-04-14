@@ -27,5 +27,18 @@ lint:ruff:
 tests:
   <<: *python_jobs_generic_info
   stage: tests
+  services:
+    - postgres:latest
+  variables:
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_NAME: user_registration
+    DB_USER: postgres
+    DB_PASSWORD: postgres
+    POSTGRES_DB: user_registration
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/user_registration
   script:
+    - uv run migrations/runner.py
     - uv run pytest tests
