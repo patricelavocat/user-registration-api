@@ -39,4 +39,5 @@ tests:
     POSTGRES_PASSWORD: postgres
     DATABASE_URL: postgresql://postgres:postgres@postgres:5432/user_registration
   script:
+    - uv run migrations/runner.py
     - uv run pytest tests
