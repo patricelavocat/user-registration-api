@@ -27,5 +27,13 @@ lint:ruff:
 tests:
   <<: *python_jobs_generic_info
   stage: tests
+  services:
+    - postgres:latest
+  variables:
+    POSTGRES_HOST: postgres
+    POSTGRES_DB: user_registration
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/user_registration
   script:
     - uv run pytest tests
