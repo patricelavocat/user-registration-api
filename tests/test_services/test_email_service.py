@@ -1,11 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from app.models.activation_code import ActivationCode
 from app.services.email_service import EmailService
 from app.settings.config import settings
-from dateutil.tz import UTC
 
 
 class TestEmailService:
@@ -15,8 +14,8 @@ class TestEmailService:
             id=uuid.uuid4(),
             user_id=uuid.uuid4(),
             activation_code=1234,
-            activation_code_expires_at=datetime.now(UTC),
-            created_at=datetime.now(UTC),
+            activation_code_expires_at=datetime.now(tz=timezone.utc),
+            created_at=datetime.now(tz=timezone.utc),
         )
         service = EmailService()
         with patch.object(EmailService, "_send_email") as send_email:
