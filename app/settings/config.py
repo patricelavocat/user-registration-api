@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.settings.celery import CelerySettings
 from app.settings.psql import PostgresSettings
 
 
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     POSTGRES: PostgresSettings = PostgresSettings()  # type: ignore
     EXTERNAL_URL: str = "https://localhost:8000"
     MOCK_EMAIL: bool = True
+    CELERY: CelerySettings = CelerySettings()  # type: ignore
 
     model_config = SettingsConfigDict(extra="allow", env_file=".env")
 
