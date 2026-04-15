@@ -10,3 +10,7 @@ class ActivationCode(BaseModel):
     activation_code: int
     activation_code_expires_at: datetime
     created_at: datetime
+
+
+class ActivationCodeConfirm(BaseModel):
+    activation_code: int

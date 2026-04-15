@@ -1,9 +1,14 @@
+import base64
 from datetime import datetime, timezone
 from unittest.mock import patch
 
 import freezegun
 import pytest
-from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
+from app.database import db
+from app.exceptions.exceptions import ActivationCodeError, ProcessingError, UserAlreadyExists
+from app.models.activation_code import ActivationCode
+from app.models.user import UserCreate
+from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
 from httpx import AsyncClient
 from starlette import status
@@ -63,7 +68,14 @@ class TestRouterUsers:
     async def test_ok(self, client: AsyncClient) -> None:
         email = "email@example.com"
         password = "abcd"
-        resp = await client.post(self.url, json={"email": email, "password": password})
+
+        # Add basic authentication
+        credentials = base64.b64encode(f"{email}:{password}".encode()).decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+
+        resp = await client.post(
+            self.url, headers=headers, json={"email": email, "password": password}
+        )
         assert resp.status_code == status.HTTP_201_CREATED
 
         user_in_db = await get_user_by_email(email)
@@ -95,6 +107,67 @@ class TestRouterUsers:
 
         with patch.object(UserService, "create", side_effect=ProcessingError("error in db")):
             resp = await client.post(self.url, json={"email": email, "password": password})
+
+        assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+        assert resp.json() == {"error": ["Processing error: error in db"]}
+
+
+class TestConfirmRegistration:
+    url = "users/register/confirm"
+
+    async def _create_user(self) -> ActivationCode:
+        user_create = UserCreate(email="user@example.com", password="abcdefgh")
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        activation_code = await service.create(
+            email=user_create.email,
+            password_hash=user_create.hash_password,
+        )
+        return activation_code
+
+    async def test_ko_unauthenticated(self, client: AsyncClient) -> None:
+        activation_code = await self._create_user()
+
+        resp = await client.post(self.url, json={"activationCode": activation_code.activation_code})
+        assert resp.status_code == status.HTTP_200_OK
+
+    async def test_ok(self, client: AsyncClient) -> None:
+        activation_code = await self._create_user()
+
+        credentials = base64.b64encode(b"user@example.com:abcdefgh").decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+        resp = await client.post(
+            self.url, headers=headers, json={"activation_code": activation_code.activation_code}
+        )
+        assert resp.status_code == status.HTTP_200_OK
+
+    async def test_ko_service_activation_code_error(self, client: AsyncClient) -> None:
+        activation_code = await self._create_user()
+
+        credentials = base64.b64encode(b"user@example.com:abcdefgh").decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+
+        with patch.object(UserService, "confirm_registration", side_effect=ActivationCodeError()):
+            resp = await client.post(
+                self.url, headers=headers, json={"activation_code": activation_code.activation_code}
+            )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert resp.json() == {"error": ["Activation code wrong or expired"]}
+
+    async def test_ko_service_processing_error(self, client: AsyncClient) -> None:
+        activation_code = await self._create_user()
+
+        credentials = base64.b64encode(b"user@example.com:abcdefgh").decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+
+        with patch.object(
+            UserService, "confirm_registration", side_effect=ProcessingError("error in db")
+        ):
+            resp = await client.post(
+                self.url, headers=headers, json={"activation_code": activation_code.activation_code}
+            )
 
         assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
         assert resp.json() == {"error": ["Processing error: error in db"]}

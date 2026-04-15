@@ -5,12 +5,21 @@ from unittest.mock import patch
 import freezegun
 import pytest
 from app.database import db
-from app.exceptions.exceptions import ObjNotFound, ProcessingError, UserAlreadyExists
+from app.exceptions.exceptions import (
+    ActivationCodeError,
+    ObjNotFound,
+    ProcessingError,
+    UserAlreadyExists,
+)
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
 from asyncpg import UniqueViolationError
 
-from tests.test_utils import get_activation_code_by_user_id, get_user_by_email
+from tests.test_utils import (
+    force_code_expiration,
+    get_activation_code_by_user_id,
+    get_user_by_email,
+)
 
 
 class TestCreateUserService:
@@ -123,3 +132,70 @@ class TestGetActivationCodeService:
         with pytest.raises(ObjNotFound) as exc_info:
             _ = await service.get_activation_code_by_user_id(str(user_id))
         assert exc_info.value.object_name == "activation_code"
+
+
+class TestConfirmRegistration:
+    async def test_ok(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        activation_code = await service.create(
+            email=email,
+            password_hash=password_hash,
+        )
+
+        get_user = await service.get_user_by_email(email)
+        assert not get_user.is_active
+
+        await service.confirm_registration(str(get_user.id), activation_code.activation_code)
+        updated_user = await service.get_user_by_email(email)
+        assert updated_user.is_active
+
+    async def test_ko_different_code(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        _ = await service.create(
+            email=email,
+            password_hash=password_hash,
+        )
+
+        get_user = await service.get_user_by_email(email)
+        assert not get_user.is_active
+
+        with pytest.raises(ActivationCodeError) as exc_info:
+            await service.confirm_registration(str(get_user.id), 1234)
+        assert exc_info.value.args == ("Activation code wrong or expired",)
+
+    async def test_ko_code_expired(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        activation_code = await service.create(
+            email=email,
+            password_hash=password_hash,
+        )
+        assert activation_code
+
+        get_user = await service.get_user_by_email(email)
+        assert not get_user.is_active
+        await force_code_expiration(
+            str(activation_code.id), activation_code.activation_code_expires_at
+        )
+
+        with pytest.raises(ActivationCodeError) as exc_info:
+            await service.confirm_registration(str(get_user.id), activation_code.activation_code)
+        assert exc_info.value.args == ("Activation code wrong or expired",)
+
+    async def test_ko_not_found(self) -> None:
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        with pytest.raises(ProcessingError) as exc_info:
+            await service.confirm_registration(str(uuid.uuid4()), 1234)
+        assert exc_info.value.args == ("Processing error: Error while trying to activate user",)
