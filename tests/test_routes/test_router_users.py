@@ -129,8 +129,10 @@ class TestConfirmRegistration:
     async def test_ko_unauthenticated(self, client: AsyncClient) -> None:
         activation_code = await self._create_user()
 
-        resp = await client.post(self.url, json={"activationCode": activation_code.activation_code})
-        assert resp.status_code == status.HTTP_200_OK
+        resp = await client.post(
+            self.url, json={"activation_code": activation_code.activation_code}
+        )
+        assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
     async def test_ok(self, client: AsyncClient) -> None:
         activation_code = await self._create_user()
