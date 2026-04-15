@@ -20,3 +20,8 @@ class TestRouterStatus:
             "version": settings.VERSION,
             "startDate": start_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
         }
+
+    async def test_ko_rate_limit(self, client: AsyncClient) -> None:
+        for _ in range(10):
+            resp = await client.get(self.url)
+        assert resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS

@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from prometheus_fastapi_instrumentator import Instrumentator
+from slowapi.middleware import SlowAPIASGIMiddleware
 
+from app import limiter
 from app.database import db
 from app.routes import add_app_routes
 from app.routes.errors_handler import add_all_errors_handlers
@@ -28,6 +30,9 @@ app = FastAPI(
     version=settings.VERSION,
     lifespan=lifespan,
 )
+app.state.limiter = limiter
+
+app.add_middleware(SlowAPIASGIMiddleware)
 
 add_app_routes(app)
 add_all_errors_handlers(app)
