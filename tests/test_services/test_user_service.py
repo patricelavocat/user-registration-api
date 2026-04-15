@@ -4,9 +4,10 @@ from unittest.mock import patch
 import freezegun
 import pytest
 from app.database import db
-from app.exceptions.exceptions import ProcessingError
+from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
+from asyncpg import UniqueViolationError
 
 from tests.test_utils import get_activation_code_by_user_id, get_user_by_email
 
@@ -37,7 +38,20 @@ class TestCreateUserService:
             2026, 2, 10, 14, 1, tzinfo=timezone.utc
         )
 
-    # TODO: add tests email sent
+    async def test_ko_user_already_exists(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db)
+        service = UserService(repository)
+
+        with patch.object(UserRepository, "create", side_effect=UniqueViolationError()):
+            with pytest.raises(UserAlreadyExists) as exc_info:
+                await service.create(
+                    email=email,
+                    password_hash=password_hash,
+                )
+        assert exc_info.value.email == email
 
     async def test_ko_repository_exception(self) -> None:
         email = "user@example.com"

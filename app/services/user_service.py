@@ -2,7 +2,9 @@ import logging
 import random
 from datetime import datetime, timedelta, timezone
 
-from app.exceptions.exceptions import ProcessingError
+from asyncpg import UniqueViolationError
+
+from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
 from app.models.activation_code import ActivationCode
 from app.repositories.user_repository import UserRepository
 
@@ -21,6 +23,8 @@ class UserService:
                 email, password_hash, code, activation_code_expired_at
             )
             return activation_code
+        except UniqueViolationError:
+            raise UserAlreadyExists(email)
         except Exception as exc:
             logger.error("Error while trying to create a user: %s", exc.args)
             raise ProcessingError(msg="Error while trying to create a user") from exc

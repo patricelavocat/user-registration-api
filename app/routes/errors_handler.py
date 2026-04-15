@@ -4,18 +4,27 @@ from fastapi import FastAPI, Request, Response
 from starlette import status
 from starlette.responses import JSONResponse
 
-from app.exceptions.exceptions import ProcessingError
+from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
 
 logger = logging.getLogger(__name__)
 
 
 def add_all_errors_handlers(app: FastAPI) -> None:
     all_exception_handlers = [
+        (UserAlreadyExists, _handle_user_already_exists_error),
         (ProcessingError, _handle_processing_error),
         (Exception, _handle_unhandled_exceptions),
     ]
     for custom_exception, custom_handler in all_exception_handlers:
         app.add_exception_handler(custom_exception, custom_handler)  # type: ignore
+
+
+def _handle_user_already_exists_error(request: Request, exception: UserAlreadyExists) -> Response:
+    logger.error(exception, exc_info=True)
+    return JSONResponse(
+        content={"error": f"A user already exists with this email: {exception.email}"},
+        status_code=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 def _handle_processing_error(request: Request, exception: ProcessingError) -> Response:

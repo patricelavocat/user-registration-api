@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import freezegun
 import pytest
-from app.exceptions.exceptions import ProcessingError
+from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
 from app.services.user_service import UserService
 from httpx import AsyncClient
 from starlette import status
@@ -78,6 +78,16 @@ class TestRouterUsers:
         assert activation_code_in_db["activation_code_expires_at"] == datetime(
             2026, 2, 10, 14, 1, tzinfo=timezone.utc
         )
+
+    async def test_ko_service_user_already_exists_error(self, client: AsyncClient) -> None:
+        email = "email@example.com"
+        password = "abcd"
+
+        with patch.object(UserService, "create", side_effect=UserAlreadyExists(email)):
+            resp = await client.post(self.url, json={"email": email, "password": password})
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert resp.json() == {"error": f"A user already exists with this email: {email}"}
 
     async def test_ko_service_processing_error(self, client: AsyncClient) -> None:
         email = "email@example.com"
