@@ -23,7 +23,8 @@ class EmailService:
         message["From"] = "noreply@example.com"
         message["To"] = email
         message["Subject"] = "Activation Code"
-        message.set_payload(self._get_message(activation_code))
+        payload = self._get_message(activation_code)
+        message.set_payload(payload)
         self._send_email(message)
 
     @staticmethod
@@ -32,11 +33,15 @@ class EmailService:
             f"Please activate your account by clicking on the link below: it will expire in 1 minute.\n"
             f"Activation Code link: {settings.EXTERNAL_URL}/users/registration/confirm/{activation_code.id}?code={activation_code.activation_code}"
         )
-        # for test purpose we print the message in console
-        logger.info(message)
+
         return message
 
     def _send_email(self, message: MIMEMultipart) -> None:
+        if settings.MOCK_EMAIL:
+            # for test purpose we print the message in console
+            logger.info(message)
+            return
+
         with smtplib.SMTP(self.host, self.port) as server:
             server.starttls(context=self.ssl_context)
             server.login(self.login, self.password)

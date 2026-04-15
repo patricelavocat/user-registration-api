@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     START_API_DATE: datetime = datetime.now(UTC)
     POSTGRES: PostgresSettings = PostgresSettings()  # type: ignore
     EXTERNAL_URL: str = "https://localhost:8000"
+    MOCK_EMAIL: bool = True
 
     model_config = SettingsConfigDict(extra="allow", env_file=".env")
 
