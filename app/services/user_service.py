@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.exceptions.exceptions import ProcessingError
 from app.models.activation_code import ActivationCode
+from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,16 @@ class UserService:
                 email, password_hash, code, activation_code_expired_at
             )
             return activation_code
+        except Exception as exc:
+            logger.error("Error while trying to create a user: %s", exc.args)
+            raise ProcessingError(msg="Error while trying to create a user") from exc
+
+    async def get_user_by_email(self, email: str) -> User:
+        try:
+            user = await self.repository.get_user_by_email(email)
+            if not user:
+                raise ProcessingError(msg="Error while trying to retrieve a user")
+            return user
         except Exception as exc:
             logger.error("Error while trying to create a user: %s", exc.args)
             raise ProcessingError(msg="Error while trying to create a user") from exc
