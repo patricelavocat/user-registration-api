@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.database import db
+from app.routes import add_app_routes
 from app.settings.config import settings
 from app.settings.logger_config import logger
 
@@ -26,5 +27,7 @@ app = FastAPI(
     version=settings.VERSION,
     lifespan=lifespan,
 )
+
+add_app_routes(app)
 
 Instrumentator().instrument(app).expose(app)
