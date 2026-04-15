@@ -1,0 +1,21 @@
+from datetime import UTC, datetime
+from unittest.mock import patch
+
+import pytest
+from app.settings.config import settings
+from httpx import AsyncClient
+
+
+@pytest.mark.asyncio
+class TestRouterStatus:
+    url = "status"
+
+    async def test_ok(self, client: AsyncClient) -> None:
+        start_date = datetime.now(UTC)
+        with patch.object(settings, "START_API_DATE", start_date):
+            resp = await client.get(self.url)
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "version": settings.VERSION,
+            "startDate": start_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+        }

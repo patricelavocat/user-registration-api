@@ -3,7 +3,10 @@ from pathlib import Path
 from typing import AsyncGenerator
 
 import pytest
+import pytest_asyncio
+from app.main import app
 from dotenv import load_dotenv
+from httpx import ASGITransport, AsyncClient
 
 env_path = os.environ.get("ENV_PATH", ".env.example")
 load_dotenv(dotenv_path=Path(__file__).parent.parent / env_path)
@@ -29,3 +32,10 @@ async def setup_database() -> AsyncGenerator[None, None]:
     yield
 
     await db.disconnect()
+
+
+@pytest_asyncio.fixture
+async def client() -> AsyncGenerator[AsyncClient]:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield client
+    app.dependency_overrides.clear()
