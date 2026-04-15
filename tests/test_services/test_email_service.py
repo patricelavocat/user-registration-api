@@ -9,7 +9,7 @@ from dateutil.tz import UTC
 
 
 class TestEmailService:
-    def test_send_email(self):
+    def test_send_email(self) -> None:
         email = "abcd@example.com"
         activation_code = ActivationCode(
             id=uuid.uuid4(),
