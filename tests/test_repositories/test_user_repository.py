@@ -13,7 +13,7 @@ class TestCreateUserRepository:
         activation_code = "1234"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository(db)
+        repository = UserRepository(db.get_pool())
         created_user, created_activation_code = await repository.create(
             email=email,
             password_hash=password_hash,
@@ -37,7 +37,7 @@ class TestCreateUserRepository:
         activation_code = "1234"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository(db)
+        repository = UserRepository(db.get_pool())
         _, _ = await repository.create(
             email=email,
             password_hash=password_hash,
@@ -63,7 +63,7 @@ class TestCreateUserRepository:
         activation_code = "12345678"
         activation_code_expires_at = datetime.now(tz=timezone.utc)
 
-        repository = UserRepository(db)
+        repository = UserRepository(db.get_pool())
 
         with pytest.raises(StringDataRightTruncationError) as exc_info:
             _, _ = await repository.create(

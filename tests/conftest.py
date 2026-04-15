@@ -5,6 +5,7 @@ from typing import AsyncGenerator
 import pytest
 import pytest_asyncio
 from app.main import app
+from asgi_lifespan import LifespanManager
 from dotenv import load_dotenv
 from httpx import ASGITransport, AsyncClient
 
@@ -27,7 +28,7 @@ async def setup_database() -> AsyncGenerator[None, None]:
     # Clean up database before each test
     pool = db.get_pool()
     async with pool.acquire() as connection:
-        await connection.execute("TRUNCATE TABLE code_activations, users CASCADE")
+        await connection.execute("TRUNCATE TABLE activation_codes, users CASCADE")
 
     yield
 
@@ -36,6 +37,7 @@ async def setup_database() -> AsyncGenerator[None, None]:
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient]:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        yield client
+    async with LifespanManager(app):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            yield client
     app.dependency_overrides.clear()

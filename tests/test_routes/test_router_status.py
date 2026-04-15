@@ -4,6 +4,7 @@ from unittest.mock import patch
 import pytest
 from app.settings.config import settings
 from httpx import AsyncClient
+from starlette import status
 
 
 @pytest.mark.asyncio
@@ -14,7 +15,7 @@ class TestRouterStatus:
         start_date = datetime.now(UTC)
         with patch.object(settings, "START_API_DATE", start_date):
             resp = await client.get(self.url)
-        assert resp.status_code == 200
+        assert resp.status_code == status.HTTP_200_OK
         assert resp.json() == {
             "version": settings.VERSION,
             "startDate": start_date.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
