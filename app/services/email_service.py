@@ -31,7 +31,8 @@ class EmailService:
     def _get_message(activation_code: ActivationCode) -> str:
         message = (
             f"Please activate your account by clicking on the link below: it will expire in 1 minute.\n"
-            f"Activation Code link: {settings.EXTERNAL_URL}/users/registration/confirm/{activation_code.id}?code={activation_code.activation_code}"
+            f"Activation Code link: {settings.EXTERNAL_URL}/users/registration/confirm\n"
+            f"Activation Code: {activation_code.activation_code}"
         )
 
         return message
