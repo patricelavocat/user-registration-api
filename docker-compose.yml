@@ -22,6 +22,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+      target: production
     container_name: user_registration_api
     ports:
       - "8000:8000"
@@ -31,11 +32,39 @@ services:
       DB_NAME: user_registration
       DB_USER: postgres
       DB_PASSWORD: postgres
+    env_file:
+      - .env.example
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - ./app:/app/app
+      - ./migrations:/app/migrations
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: development
+    container_name: user_registration_tests
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: user_registration
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    command:
+      - uv
+      - run
+      - pytest
+    env_file:
+      - .env.example
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+      - ./tests:/app/tests
       - ./migrations:/app/migrations
 
 volumes:
