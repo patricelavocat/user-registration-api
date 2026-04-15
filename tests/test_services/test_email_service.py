@@ -29,5 +29,6 @@ class TestEmailService:
         assert (
             message.get_payload()
             == f"""Please activate your account by clicking on the link below: it will expire in 1 minute.
-Activation Code link: {settings.EXTERNAL_URL}/users/registration/confirm/{activation_code.id}?code=1234"""
+Activation Code link: {settings.EXTERNAL_URL}/users/registration/confirm
+Activation Code: 1234"""
         )
