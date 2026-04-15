@@ -9,8 +9,8 @@ from app.exceptions.exceptions import ActivationCodeError, ProcessingError, User
 from app.models.activation_code import ActivationCode
 from app.models.user import UserCreate
 from app.repositories.user_repository import UserRepository
-from app.services.email_service import EmailService
 from app.services.user_service import UserService
+from app.tasks.email_tasks import send_activation_email
 from httpx import AsyncClient
 from starlette import status
 
@@ -74,7 +74,7 @@ class TestRouterUsers:
         credentials = base64.b64encode(f"{email}:{password}".encode()).decode()
         headers = {"Authorization": f"Basic {credentials}"}
 
-        with patch.object(EmailService, "send_email", wraps=EmailService.send_email) as send_email:
+        with patch.object(send_activation_email, "apply_async") as mock_apply_async:
             resp = await client.post(
                 self.url, headers=headers, json={"email": email, "password": password}
             )
@@ -93,7 +93,7 @@ class TestRouterUsers:
             2026, 2, 10, 14, 1, tzinfo=timezone.utc
         )
 
-        send_email.assert_called_once()
+        mock_apply_async.assert_called_once()
 
     async def test_ko_service_user_already_exists_error(self, client: AsyncClient) -> None:
         email = "email@example.com"
