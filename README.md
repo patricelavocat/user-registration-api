@@ -7,6 +7,8 @@ A FastAPI-based user registration API with PostgreSQL database
 - User registration with email verification
 - Password hashing using Argon2
 - Asynchronous database operations with asyncpg
+- Asynchronous task processing with Celery
+- Redis message broker
 - API rate limiting
 - Prometheus metrics
 - Tests
@@ -29,10 +31,12 @@ cd user_registration_api
 
 2. Start the application with Docker Compose:
 ```bash
-docker-compose up api
+docker-compose up api celery_worker
 ```
 
 The API will be available at `http://localhost:8000`
+
+**Note**: The Celery worker is required for processing asynchronous tasks such as sending activation emails.
 
 - API Documentation (Swagger UI): `http://localhost:8000/docs`
 - API Documentation (ReDoc): `http://localhost:8000/redoc`
@@ -40,7 +44,7 @@ The API will be available at `http://localhost:8000`
 
 To run in detached mode:
 ```bash
-docker-compose up -d api
+docker-compose up -d api celery_worker
 ```
 
 To stop the application:
@@ -82,7 +86,9 @@ user_registration_api/
 │   ├── routes/              # API endpoints
 │   ├── services/            # Business logic
 │   ├── settings/            # Configuration
-│   └── exceptions/          # Custom exceptions
+│   ├── tasks/               # Celery tasks
+│   ├── exceptions/          # Custom exceptions
+│   └── celery_app.py        # Celery configuration
 ├── migrations/              # Database migrations
 ├── tests/                   # Test suite
 │   ├── test_repositories/  # Repository tests
@@ -115,6 +121,10 @@ Key environment variables:
 - `EMAIL_PASSWORD` - SMTP password
 - `EMAIL_HOST` - SMTP host
 - `EMAIL_PORT` - SMTP port
+
+### Celery
+- `CELERY_BROKER_URL` - Redis broker URL (default: redis://localhost:6379/0)
+- `CELERY_RESULT_BACKEND` - Redis result backend URL (default: redis://localhost:6379/0)
 
 ## Testing
 

@@ -10,6 +10,7 @@ from app.models.activation_code import ActivationCode
 from app.models.user import UserCreate
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
+from app.tasks.email_tasks import send_activation_email
 from httpx import AsyncClient
 from starlette import status
 
@@ -73,9 +74,10 @@ class TestRouterUsers:
         credentials = base64.b64encode(f"{email}:{password}".encode()).decode()
         headers = {"Authorization": f"Basic {credentials}"}
 
-        resp = await client.post(
-            self.url, headers=headers, json={"email": email, "password": password}
-        )
+        with patch.object(send_activation_email, "apply_async") as mock_apply_async:
+            resp = await client.post(
+                self.url, headers=headers, json={"email": email, "password": password}
+            )
         assert resp.status_code == status.HTTP_201_CREATED
 
         user_in_db = await get_user_by_email(email)
@@ -90,6 +92,8 @@ class TestRouterUsers:
         assert activation_code_in_db["activation_code_expires_at"] == datetime(
             2026, 2, 10, 14, 1, tzinfo=timezone.utc
         )
+
+        mock_apply_async.assert_called_once()
 
     async def test_ko_service_user_already_exists_error(self, client: AsyncClient) -> None:
         email = "email@example.com"

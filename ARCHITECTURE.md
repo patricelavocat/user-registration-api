@@ -6,8 +6,10 @@
 sequenceDiagram
     participant User
     participant API
-    participant BackgroundTask
+    participant Celery
+    participant CeleryWorker
     participant DB
+    participant Redis
     participant EmailService
 
     User->>API: POST /users/register
@@ -21,8 +23,11 @@ sequenceDiagram
     else OK
         API->>DB: create user (inactive)
         API->>DB: create activation code
-        API->>BackgroundTask: prepare email
-        BackgroundTask->>EmailService: send email
+        API->>Celery: enqueue email task
+        Celery->>Redis: store task
+        API-->>User: 201 Created
+        CeleryWorker->>Redis: fetch task
+        CeleryWorker->>EmailService: send email
     end
 
     User->>API: POST /users/register/confirm
