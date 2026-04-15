@@ -126,3 +126,57 @@ class TestGetActivationCodeRepository:
         repository = UserRepository(db.get_pool())
         get_activation_code = await repository.get_activation_code_by_user_id(str(user_id))
         assert not get_activation_code
+
+
+class TestActivateUserRepository:
+    async def test_ok(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+        activation_code = "1234"
+        activation_code_expires_at = datetime.now(tz=timezone.utc)
+
+        repository = UserRepository(db.get_pool())
+        _, _ = await repository.create(
+            email=email,
+            password_hash=password_hash,
+            activation_code=activation_code,
+            activation_code_expires_at=activation_code_expires_at,
+        )
+
+        get_user = await repository.get_user_by_email(email)
+        assert get_user
+        assert not get_user.is_active
+
+        updated_user = await repository.activate_user(str(get_user.id))
+        assert updated_user
+        assert updated_user.is_active
+
+    async def test_ok_already_active(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+        activation_code = "1234"
+        activation_code_expires_at = datetime.now(tz=timezone.utc)
+
+        repository = UserRepository(db.get_pool())
+        _, _ = await repository.create(
+            email=email,
+            password_hash=password_hash,
+            activation_code=activation_code,
+            activation_code_expires_at=activation_code_expires_at,
+        )
+
+        get_user = await repository.get_user_by_email(email)
+        assert get_user
+
+        updated_user = await repository.activate_user(str(get_user.id))
+        assert updated_user
+        assert updated_user.is_active
+
+        updated_user_2 = await repository.activate_user(str(get_user.id))
+        assert updated_user_2
+        assert updated_user_2.is_active
+
+    async def test_ko_not_found(self) -> None:
+        repository = UserRepository(db.get_pool())
+        updated_user = await repository.activate_user(str(uuid.uuid4()))
+        assert not updated_user

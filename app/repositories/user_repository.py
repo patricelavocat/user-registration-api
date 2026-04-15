@@ -69,6 +69,23 @@ class UserRepository:
                     return None
                 return self._activation_code_from_row(activation_code_row)
 
+    async def activate_user(self, user_id: str) -> User | None:
+        async with self.db_pool.acquire() as connection:
+            async with connection.transaction():
+                # Update user to active
+                update_user_query = """
+                                    UPDATE users \
+                                    SET is_active = TRUE \
+                                    WHERE id = $1 \
+                                    RETURNING id, email, password_hash, is_active, created_at \
+                                    """
+                user_row = await connection.fetchrow(update_user_query, user_id)
+
+                if not user_row:
+                    return None
+
+                return self._user_from_row(user_row)
+
     @staticmethod
     def _user_from_row(row: dict) -> User:
         return User(
