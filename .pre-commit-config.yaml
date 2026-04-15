@@ -23,6 +23,6 @@ repos:
     hooks:
       - id: mypy
         name: mypy
-        args: ["--config-file=pyproject.toml", "app"]
+        args: ["--config-file=pyproject.toml", "app", "tests"]
         pass_filenames: false
         stages: [ pre-commit ]
