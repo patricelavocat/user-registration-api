@@ -3,6 +3,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.exceptions.exceptions import ProcessingError
+from app.models.activation_code import ActivationCode
 from app.repositories.user_repository import UserRepository
 
 logger = logging.getLogger(__name__)
@@ -12,15 +13,14 @@ class UserService:
     def __init__(self, repository: UserRepository) -> None:
         self.repository = repository
 
-    async def create(self, email: str, password_hash: str) -> None:
+    async def create(self, email: str, password_hash: str) -> ActivationCode:
         code = str(random.randint(1000, 9999))  # noqa
         activation_code_expired_at = datetime.now(tz=timezone.utc) + timedelta(minutes=1)
         try:
-            _, _ = await self.repository.create(
+            _, activation_code = await self.repository.create(
                 email, password_hash, code, activation_code_expired_at
             )
+            return activation_code
         except Exception as exc:
             logger.error("Error while trying to create a user: %s", exc.args)
             raise ProcessingError(msg="Error while trying to create a user") from exc
-
-        # TODO: send email with activation code
