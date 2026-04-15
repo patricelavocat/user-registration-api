@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 env_path = os.environ.get("ENV_PATH", ".env.example")
 load_dotenv(dotenv_path=Path(__file__).parent.parent / env_path)
 
+from app import limiter  # noqa
 from app.database import db  # noqa
 
 
@@ -29,6 +30,9 @@ async def setup_database() -> AsyncGenerator[None, None]:
     pool = db.get_pool()
     async with pool.acquire() as connection:
         await connection.execute("TRUNCATE TABLE activation_codes, users CASCADE")
+
+    # Reset rate limiter state before each test
+    limiter.reset()
 
     yield
 

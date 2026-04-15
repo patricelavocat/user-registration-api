@@ -1,5 +1,7 @@
 from fastapi import APIRouter
+from starlette.requests import Request
 
+from app import limiter
 from app.models.status import Status
 from app.settings.config import settings
 
@@ -7,7 +9,8 @@ router = APIRouter()
 
 
 @router.get("/status")
-async def get_status() -> Status:
+@limiter.limit("1/second")
+async def get_status(request: Request) -> Status:
     """Return the status of the API."""
     return Status(
         version=settings.VERSION,

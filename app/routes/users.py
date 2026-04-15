@@ -1,7 +1,9 @@
 from fastapi import APIRouter, BackgroundTasks, Depends
 from starlette import status
+from starlette.requests import Request
 from starlette.responses import Response
 
+from app import limiter
 from app.dependencies import get_current_user, get_email_service, get_user_service
 from app.models.activation_code import ActivationCode, ActivationCodeConfirm
 from app.models.user import User, UserCreate
@@ -12,7 +14,9 @@ router = APIRouter(prefix="/users/register")
 
 
 @router.post("")
+@limiter.limit("10/minute")
 async def register_user(
+    request: Request,
     create_user: UserCreate,
     background_tasks: BackgroundTasks,
     user_service: UserService = Depends(get_user_service),
@@ -27,7 +31,9 @@ async def register_user(
 
 
 @router.post("/confirm")
+@limiter.limit("1/minute")
 async def confirm_user_registration(
+    request: Request,
     activation_code_confirm: ActivationCodeConfirm,
     user_service: UserService = Depends(get_user_service),
     current_user: User = Depends(get_current_user),

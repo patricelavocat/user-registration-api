@@ -111,6 +111,14 @@ class TestRouterUsers:
         assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
         assert resp.json() == {"error": ["Processing error: error in db"]}
 
+    async def test_ko_rate_limit(self, client: AsyncClient) -> None:
+        email = "email@example.com"
+        password = "abcd"
+        with patch.object(UserService, "create", side_effect=ProcessingError("error in db")):
+            for _ in range(20):
+                resp = await client.post(self.url, json={"email": email, "password": password})
+        assert resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+
 
 class TestConfirmRegistration:
     url = "users/register/confirm"
@@ -173,3 +181,12 @@ class TestConfirmRegistration:
 
         assert resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
         assert resp.json() == {"error": ["Processing error: error in db"]}
+
+    async def test_ko_rate_limit(self, client: AsyncClient) -> None:
+        _ = await self._create_user()
+
+        credentials = base64.b64encode(b"user@example.com:abcdefgh").decode()
+        headers = {"Authorization": f"Basic {credentials}"}
+        for _ in range(20):
+            resp = await client.post(self.url, headers=headers, json={"activation_code": 1234})
+        assert resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS
