@@ -12,6 +12,7 @@ dependencies = [
     "anyio>=4.10.0",
     "asyncpg>=0.30.0",
     "prometheus-fastapi-instrumentator>=7.1.0",
+    "pwdlib[argon2]>=0.2.1",
 ]
 
 [dependency-groups]
@@ -26,6 +27,7 @@ dev = [
     "pre-commit>=4.3.0",
     "coverage>=7.10.4",
     "freezegun>=1.5.5",
+    "asgi-lifespan>=2.1.0",
 ]
 
 [tool.ruff]

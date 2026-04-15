@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI):  # type: ignore
     logger.info("Starting up application...")
     await db.connect()
     logger.info("Database connection pool initialized")
-
+    app.state.db = db.get_pool()
     yield
 
     logger.info("Shutting down application...")

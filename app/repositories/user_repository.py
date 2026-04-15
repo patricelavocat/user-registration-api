@@ -1,13 +1,14 @@
 from datetime import datetime
 
-from app.database import Database
+from asyncpg import Pool
+
 from app.models.activation_code import ActivationCode
 from app.models.user import User
 
 
 class UserRepository:
-    def __init__(self, db: Database):
-        self.db = db
+    def __init__(self, db_pool: Pool):
+        self.db_pool = db_pool
 
     async def create(
         self,
@@ -16,8 +17,7 @@ class UserRepository:
         activation_code: str,
         activation_code_expires_at: datetime,
     ) -> tuple[User, ActivationCode]:
-        pool = self.db.get_pool()
-        async with pool.acquire() as connection:
+        async with self.db_pool.acquire() as connection:
             async with connection.transaction():
                 # Insert user
                 user_query = """
@@ -28,7 +28,7 @@ class UserRepository:
 
                 # Insert activation code
                 activation_query = """
-                                   INSERT INTO code_activations (user_id, activation_code, activation_code_expires_at)
+                                   INSERT INTO activation_codes (user_id, activation_code, activation_code_expires_at)
                                    VALUES ($1, $2, $3) RETURNING id, user_id, activation_code, activation_code_expires_at, created_at \
                                    """
                 activation_code_raw = await connection.fetchrow(
