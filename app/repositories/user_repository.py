@@ -39,6 +39,36 @@ class UserRepository:
             row=activation_code_raw
         )
 
+    async def get_user_by_email(self, email: str) -> User | None:
+        async with self.db_pool.acquire() as connection:
+            async with connection.transaction():
+                user_query = """
+                             SELECT * \
+                             FROM users \
+                             WHERE "email" = $1 \
+                             LIMIT 1 \
+                             """
+                user_row: dict = await connection.fetchrow(user_query, email)
+                if not user_row:
+                    return None
+                return self._user_from_row(user_row)
+
+    async def get_activation_code_by_user_id(self, user_id: str) -> ActivationCode | None:
+        async with self.db_pool.acquire() as connection:
+            async with connection.transaction():
+                activation_code_query = """
+                                            SELECT * \
+                                            FROM activation_codes \
+                                            WHERE "user_id" = $1 \
+                                            LIMIT 1 \
+                                            """
+                activation_code_row: dict = await connection.fetchrow(
+                    activation_code_query, user_id
+                )
+                if not activation_code_row:
+                    return None
+                return self._activation_code_from_row(activation_code_row)
+
     @staticmethod
     def _user_from_row(row: dict) -> User:
         return User(

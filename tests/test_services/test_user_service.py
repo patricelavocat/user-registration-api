@@ -1,10 +1,11 @@
+import uuid
 from datetime import datetime, timezone
 from unittest.mock import patch
 
 import freezegun
 import pytest
 from app.database import db
-from app.exceptions.exceptions import ProcessingError, UserAlreadyExists
+from app.exceptions.exceptions import ObjNotFound, ProcessingError, UserAlreadyExists
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
 from asyncpg import UniqueViolationError
@@ -42,7 +43,7 @@ class TestCreateUserService:
         email = "user@example.com"
         password_hash = "abcdefgh"
 
-        repository = UserRepository(db)
+        repository = UserRepository(db.get_pool())
         service = UserService(repository)
 
         with patch.object(UserRepository, "create", side_effect=UniqueViolationError()):
@@ -57,7 +58,7 @@ class TestCreateUserService:
         email = "user@example.com"
         password_hash = "abcdefgh"
 
-        repository = UserRepository(db)
+        repository = UserRepository(db.get_pool())
         service = UserService(repository)
 
         with patch.object(UserRepository, "create", side_effect=Exception()):
@@ -67,3 +68,58 @@ class TestCreateUserService:
                     password_hash=password_hash,
                 )
         assert exc_info.value.args == ("Processing error: Error while trying to create a user",)
+
+
+class TestGetUserService:
+    async def test_ok(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        _ = await service.create(
+            email=email,
+            password_hash=password_hash,
+        )
+
+        get_user = await service.get_user_by_email(email)
+        expected_user = await get_user_by_email(email)
+        assert get_user == repository._user_from_row(expected_user)
+
+    async def test_not_found(self) -> None:
+        email = "user@example.com"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+
+        with pytest.raises(ObjNotFound) as exc_info:
+            _ = await service.get_user_by_email(email)
+        assert exc_info.value.object_name == "user"
+
+
+class TestGetActivationCodeService:
+    async def test_ok(self) -> None:
+        email = "user@example.com"
+        password_hash = "abcdefgh"
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+        _ = await service.create(
+            email=email,
+            password_hash=password_hash,
+        )
+        expected_user = repository._user_from_row(await get_user_by_email(email))
+
+        get_activation_code = await service.get_activation_code_by_user_id(str(expected_user.id))
+        expected_activation_code = await get_activation_code_by_user_id(str(expected_user.id))
+        assert get_activation_code == repository._activation_code_from_row(expected_activation_code)
+
+    async def test_not_found(self) -> None:
+        user_id = uuid.uuid4()
+
+        repository = UserRepository(db.get_pool())
+        service = UserService(repository)
+
+        with pytest.raises(ObjNotFound) as exc_info:
+            _ = await service.get_activation_code_by_user_id(str(user_id))
+        assert exc_info.value.object_name == "activation_code"
